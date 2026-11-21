@@ -5,3 +5,7 @@ contracts/artifacts/
 contracts/cache/
 contracts/typechain-types/
 .DS_Store
+web/data/
+web/.next/
+web/next-env.d.ts
+e2e-shots/

@@ -26,7 +26,35 @@ Later, outside the hackathon: escrow and arbitration, logistics integrations, au
 
 | Folder | What |
 |---|---|
-| `contracts/` | `ProofPay.sol` (Solidity 0.8.24, OpenZeppelin 5), tests, deploy script |
+| `contracts/` | `ProofPay.sol` (Solidity 0.8.24, OpenZeppelin 5), tests, deploy scripts |
+| `web/` | Next.js 15 + TypeScript + Tailwind + wagmi/viem app, with API routes and PostgreSQL for private order details |
+| `scripts/e2e.mjs` | End-to-end test in real Chrome: merchant and customer browsers through the full flow and a dispute |
+
+## Run it locally (no QIE access needed)
+
+```bash
+cd contracts && npm install
+npx hardhat node                                         # terminal 1: local chain
+npx hardhat run scripts/dev-local.ts --network localhost # deploys ProofPay + a 6-decimal test QUSDC, writes web/.env.local
+cd ../web && npm install && npm run dev                  # terminal 2: http://localhost:3000
+node ../scripts/e2e.mjs                                  # optional: full flow in headless Chrome
+```
+
+On the local chain the wallet menu offers **Dev merchant** and **Dev customer** test wallets, so the whole flow works without a browser extension. On QIE they're hidden and real wallets (QIE Wallet, MetaMask) connect instead.
+
+### Web app
+
+| Page | Who | What |
+|---|---|---|
+| `/merchant` | merchant | Create invoices (details stored off-chain, commitment registered on-chain from the merchant's wallet), see every invoice's live status |
+| `/merchant/PP-…` | merchant | Share the payment link, record fulfillment (evidence text, hash signed on-chain), cancel before payment |
+| `/pay/PP-…` | customer | Pay (QIE, or approve + pay in QUSDC), then confirm delivery or dispute with a reason |
+| `/r/PP-…` | anyone, no wallet | The receipt: on-chain history with transaction links, and checks that recompute every hash from the off-chain records |
+| `/stats` | anyone | Live counts from the contract's events: merchants, invoices, payments, unique payers, confirmations, disputes, volume |
+
+API: `POST /api/invoices` (draft → commitment), `POST /api/invoices/:ref/link` (server checks the createInvoice transaction on-chain), `POST /api/invoices/:ref/evidence` (text stored, hash returned, locked once on-chain), `GET /api/invoices/:ref`, `GET /api/invoices?merchant=`. Invoice status always comes from the chain, never from the database.
+
+Settings (`web/.env.local`): `NEXT_PUBLIC_NETWORK` (`local` | `testnet` | `mainnet`), `NEXT_PUBLIC_PROOFPAY_ADDRESS`, `NEXT_PUBLIC_DEPLOY_BLOCK`, `NEXT_PUBLIC_STABLE_TOKEN` (`address:QUSDC:decimals`), optional `NEXT_PUBLIC_RPC_URL`, and `DATABASE_URL` for a Postgres server (without it, an embedded Postgres is stored in `web/data/`).
 
 ## Contract
 
