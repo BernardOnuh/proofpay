@@ -33,10 +33,16 @@ async function browser(name) {
     text: () => evalJs("document.body.innerText"),
     async waitFor(re, ms = 30000) {
       const t0 = Date.now();
-      while (Date.now() - t0 < ms) { const t = await b.text(); if (new RegExp(re).test(t)) return t; await sleep(500); }
+      while (Date.now() - t0 < ms) { const t = await b.text(); if (new RegExp(re, "i").test(t)) return t; await sleep(500); } // case-insensitive: some headings are styled in capitals
       throw new Error(`[${name}] timed out waiting for /${re}/. Page says:\n${(await b.text()).slice(0, 800)}`);
     },
     async click(label) {
+      // Retry while the page hydrates: a button only works once React is running.
+      for (let i = 0; i < 20; i++) {
+        const found = await evalJs(`[...document.querySelectorAll("button, a")].some(e => e.innerText.trim().startsWith(${JSON.stringify(label)}))`);
+        if (found) break;
+        await sleep(500);
+      }
       const ok = await evalJs(`(() => { const el = [...document.querySelectorAll("button, a")].find(e => e.innerText.trim() === ${JSON.stringify(label)} || e.innerText.trim().startsWith(${JSON.stringify(label)})); if (!el) return false; el.click(); return true; })()`);
       if (!ok) throw new Error(`[${name}] no button "${label}". Page says:\n${(await b.text()).slice(0, 600)}`);
       await sleep(700);
@@ -57,6 +63,7 @@ async function browser(name) {
 }
 
 async function connect(b, wallet) {
+  await sleep(1500); // let the page hydrate before opening the wallet menu
   await b.click("Connect wallet");
   await b.click(wallet);
   await sleep(1500);
@@ -64,6 +71,7 @@ async function connect(b, wallet) {
 
 const merchant = await browser("merchant");
 const customer = await browser("customer");
+let viewer = null;
 const log = s => console.log("✓ " + s);
 try {
   // 1. Merchant creates an invoice priced in (test) QUSDC.
@@ -74,7 +82,7 @@ try {
   await merchant.fill("Laptop, 14-inch, 16 GB RAM", "Laptop, 14-inch, 16 GB RAM");
   await merchant.fill("100", "100");
   await merchant.fill("Ships within 2 days by courier", "Ships within 2 days by courier");
-  await merchant.click("Create invoice on-chain");
+  await merchant.click("Create invoice for");
   const live = await merchant.waitFor("is live");
   const ref = live.match(/Invoice (PP-\d+) is live/)[1];
   await merchant.shot("1-merchant-created");
@@ -106,11 +114,11 @@ try {
   log("customer confirmed delivery");
 
   // 5. Anyone verifies the receipt.
-  const viewer = await browser("viewer");
+  viewer = await browser("viewer");
   await viewer.go(`/r/${ref}`);
-  const receipt = await viewer.waitFor("Every check passed");
+  const receipt = await viewer.waitFor("checks passed");
   await viewer.shot("4-receipt");
-  const steps = ["Invoice registered", "Payment made", "fulfillment claim", "confirmed delivery"].filter(s => receipt.includes(s));
+  const steps = ["Invoice registered", "Payment made", "delivery claim", "confirmed delivery"].filter(s => receipt.toLowerCase().includes(s.toLowerCase()));
   log(`receipt verified with no wallet: ${steps.length}/4 steps in on-chain history`);
 
   // 6. A second order that ends in a dispute.
@@ -118,7 +126,7 @@ try {
   await merchant.waitFor("New invoice");
   await merchant.fill("Laptop, 14-inch, 16 GB RAM", "Phone case, black");
   await merchant.fill("100", "5");
-  await merchant.click("Create invoice on-chain");
+  await merchant.click("Create invoice for");
   const live2 = await merchant.waitFor("is live");
   const ref2 = live2.match(/Invoice (PP-\d+) is live/)[1];
   await customer.go(`/pay/${ref2}`);
@@ -139,7 +147,7 @@ try {
   await viewer.waitFor("Customer's dispute");
   const r2 = await viewer.text();
   await viewer.shot("5-disputed-receipt");
-  log(`disputed order ${ref2}: receipt shows both sides (${r2.includes("Every check passed") ? "all checks pass" : "CHECKS FAILED"})`);
+  log(`disputed order ${ref2}: receipt shows both sides (${r2.includes("checks passed") ? "all checks pass" : "CHECKS FAILED"})`);
 
   await merchant.go("/merchant");
   await merchant.waitFor(ref2);
@@ -148,8 +156,7 @@ try {
   await viewer.waitFor("Live activity");
   await viewer.shot("7-stats");
   const stats = await viewer.text();
-  log("stats: " + stats.match(/Invoices\n\d+/)?.[0].replace("\n", " ") + ", " + stats.match(/Confirmed deliveries\n\d+/)?.[0].replace("\n", " ") + ", " + stats.match(/Disputes\n\d+/)?.[0].replace("\n", " "));
-  viewer.close();
+  log("stats: " + stats.match(/\d+\s+Invoices/)?.[0].replace(/\s+/, " ") + ", " + stats.match(/\d+\s+Confirmed deliveries/)?.[0].replace(/\s+/, " ") + ", " + stats.match(/\d+\s+Disputes/)?.[0].replace(/\s+/, " "));
   for (const b of [merchant, customer]) if (b.errors.length) console.log(`${b.name} page errors:`, b.errors);
   console.log(`\nREFS ${ref} ${ref2}`);
 } catch (e) {
@@ -158,5 +165,5 @@ try {
   await customer.shot("fail-customer").catch(() => {});
   process.exitCode = 1;
 } finally {
-  merchant.close(); customer.close();
+  merchant.close(); customer.close(); viewer?.close();
 }

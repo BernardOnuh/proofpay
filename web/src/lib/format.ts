@@ -13,13 +13,13 @@ export const when = (seconds: bigint | number | string) =>
   new Date(Number(seconds) * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export const STATUS_STYLE: Record<string, string> = {
-  Created: "bg-amber-100 text-amber-800",
-  Paid: "bg-sky-100 text-sky-800",
-  Fulfilled: "bg-indigo-100 text-indigo-800",
-  Completed: "bg-emerald-100 text-emerald-800",
-  Disputed: "bg-rose-100 text-rose-800",
-  Cancelled: "bg-zinc-200 text-zinc-700",
-  Draft: "bg-zinc-100 text-zinc-600",
+  Created: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+  Paid: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
+  Fulfilled: "bg-violet-50 text-violet-700 ring-1 ring-violet-200",
+  Completed: "bg-proof-soft text-proof-dark ring-1 ring-emerald-200",
+  Disputed: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+  Cancelled: "bg-zinc-100 text-zinc-600 ring-1 ring-zinc-200",
+  Draft: "bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200",
 };
 
 export const STATUS_LABEL: Record<string, string> = {

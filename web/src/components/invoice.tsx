@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useReadContract } from "wagmi";
 import type { Address, Hex } from "viem";
+import { Store } from "lucide-react";
 import { proofPayAbi } from "@/lib/abi";
-import { proofPayAddress, STATUS } from "@/lib/chain";
+import { proofPayAddress, STATUS, tokenFor } from "@/lib/chain";
 import { money } from "@/lib/format";
 
 export type Details = {
@@ -37,16 +38,33 @@ export function useInvoice(ref: string) {
   return { details, evidence, onchain, status, error, refresh, id };
 }
 
-export function OrderSummary({ d }: { d: Details }) {
+/** The order as the customer sees it: on a dark panel, amount first. */
+export function OrderSummary({ d, dark = false }: { d: Details; dark?: boolean }) {
+  const [whole, unit] = money(d.amount, d.token).split(" ");
   return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm text-zinc-500">{d.merchant_name}</p>
-        <p className="font-mono text-xs text-zinc-500">{d.ref}</p>
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <span className={`grid h-11 w-11 place-items-center rounded-2xl ${dark ? "bg-white/10 text-white" : "bg-paper text-ink"}`}><Store className="h-5 w-5" /></span>
+        <div>
+          <p className={`font-bold ${dark ? "text-white" : ""}`}>{d.merchant_name}</p>
+          <p className={`font-mono text-[12px] ${dark ? "text-white/50" : "text-mute"}`}>Invoice {d.ref}</p>
+        </div>
       </div>
-      <p className="text-lg font-semibold">{d.description}</p>
-      <p className="text-3xl font-extrabold tracking-tight">{money(d.amount, d.token)}</p>
-      {d.terms && <p className="text-sm text-zinc-600"><span className="font-medium">Terms:</span> {d.terms}</p>}
+      <div>
+        <p className={`text-[13px] ${dark ? "text-white/60" : "text-mute"}`}>Amount due</p>
+        <p className={`text-5xl font-extrabold tracking-tight ${dark ? "text-white" : ""}`}>{whole} <span className={`text-2xl font-bold ${dark ? "text-white/60" : "text-mute"}`}>{unit ?? tokenFor(d.token).symbol}</span></p>
+      </div>
+      <div className={`space-y-2 rounded-2xl p-4 ${dark ? "bg-white/5 ring-1 ring-white/10" : "bg-paper"}`}>
+        <Line k="Item" v={d.description} dark={dark} />
+        {d.terms && <Line k="Terms" v={d.terms} dark={dark} />}
+      </div>
     </div>
   );
 }
+
+const Line = ({ k, v, dark }: { k: string; v: string; dark: boolean }) => (
+  <div className="flex gap-4 text-[14px]">
+    <span className={`w-14 shrink-0 ${dark ? "text-white/50" : "text-mute"}`}>{k}</span>
+    <span className={`font-medium ${dark ? "text-white" : ""}`}>{v}</span>
+  </div>
+);

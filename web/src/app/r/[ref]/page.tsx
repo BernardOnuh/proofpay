@@ -8,7 +8,8 @@ import { invoiceHistory, readInvoice } from "@/lib/server-chain";
 import { evidenceHash, orderCommitment } from "@/lib/commitment";
 import { chain, explorerAddress, explorerTx, proofPayAddress } from "@/lib/chain";
 import { money, short, when } from "@/lib/format";
-import { CopyPageLink, StatusBadge } from "@/components/ui";
+import { CopyButton, CopyPageLink } from "@/components/ui";
+import { BadgeCheck, CheckCircle2, Clock, ExternalLink, FileText, PackageCheck, ScanSearch, ShieldAlert, ShieldCheck, ShieldX, Wallet, XCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -17,23 +18,21 @@ export async function generateMetadata({ params }: { params: Promise<{ ref: stri
 }
 
 const ZERO = "0x" + "0".repeat(64);
-const STEP_LABEL: Record<string, string> = {
-  InvoiceCreated: "Invoice registered by the merchant",
-  InvoicePaid: "Payment made on-chain",
-  FulfillmentSubmitted: "Merchant submitted fulfillment claim",
-  DeliveryConfirmed: "Customer confirmed delivery",
-  DeliveryDisputed: "Customer disputed delivery",
-  InvoiceCancelled: "Invoice cancelled by the merchant",
-};
-
 export default async function Receipt({ params }: { params: Promise<{ ref: string }> }) {
   const ref = (await params).ref.toUpperCase();
   const row = await getInvoice(ref);
-  if (!row?.invoice_id) return <div className="card mx-auto max-w-lg"><h1 className="font-bold">No receipt for {ref}</h1><p className="mt-1 text-sm text-zinc-600">There's no on-chain invoice with this reference.</p></div>;
+  if (!row?.invoice_id) return (
+    <div className="mx-auto max-w-lg px-4 py-20 text-center">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-card"><ShieldX className="h-6 w-6 text-mute" /></span>
+      <h1 className="mt-4 text-xl font-extrabold">No receipt for {ref}</h1>
+      <p className="mt-1 text-mute">There's no on-chain invoice with this reference. Check it and try again.</p>
+      <Link href="/verify" className="btn-ghost mt-6">Try another reference</Link>
+    </div>
+  );
 
   const id = BigInt(row.invoice_id);
   const [inv, history, evidence] = await Promise.all([readInvoice(id), invoiceHistory(id), getEvidence(ref)]);
-  if (!inv) return <p className="card">Couldn't read invoice #{row.invoice_id} from {chain.name}. Try again shortly.</p>;
+  if (!inv) return <p className="mx-auto max-w-lg px-4 py-20 text-center text-mute">Couldn't read invoice #{row.invoice_id} from {chain.name}. Try again shortly.</p>;
 
   // Recompute every hash from the off-chain records and compare with what the chain holds.
   const commitment = orderCommitment({
@@ -52,73 +51,139 @@ export default async function Receipt({ params }: { params: Promise<{ ref: strin
   const allOk = checks.every(c => c.ok);
   const paid = history.find(h => h.name === "InvoicePaid");
 
+  const unpaid = inv.payer === "0x0000000000000000000000000000000000000000";
+  const [amountWhole, amountUnit] = money(inv.amount, inv.token).split(" ");
+  const seal = inv.status === "Completed" ? { text: "Delivery confirmed", tone: "from-proof to-emerald-400", Icon: BadgeCheck }
+    : inv.status === "Disputed" ? { text: "Disputed", tone: "from-rose-500 to-rose-400", Icon: ShieldAlert }
+    : { text: inv.status === "Cancelled" ? "Cancelled" : "In progress", tone: "from-sky-500 to-indigo-400", Icon: Clock };
+
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="card space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand">Proof-of-fulfillment receipt</p>
-            <h1 className="mt-1 text-2xl font-extrabold">{ref}</h1>
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <article className="overflow-hidden rounded-[32px] border border-line bg-white shadow-card">
+        <header className="relative overflow-hidden bg-night px-7 pb-8 pt-7 text-white sm:px-10">
+          <div className="grid-bg absolute inset-0 opacity-60" />
+          <div className={`absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br ${seal.tone} opacity-30 blur-3xl`} />
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <p className="eyebrow text-glow">Proof-of-fulfillment receipt</p>
+              <h1 className="mt-2 font-mono text-2xl font-medium tracking-tight">{ref}</h1>
+              <p className="mt-1 text-white/60">{row.merchant_name}</p>
+            </div>
+            <div className={`flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r ${seal.tone} px-4 py-2 text-sm font-bold text-white shadow-lg`}>
+              <seal.Icon className="h-4 w-4" />{seal.text}
+            </div>
           </div>
-          <StatusBadge status={inv.status} />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field k="Merchant" v={row.merchant_name} sub={short(inv.merchant)} />
-          <Field k="Amount" v={money(inv.amount, inv.token)} sub={inv.token === "0x0000000000000000000000000000000000000000" ? "native QIE" : short(inv.token)} />
-          <Field k="Order" v={row.description} sub={row.terms || undefined} />
-          <Field k="Paid by" v={inv.payer === "0x0000000000000000000000000000000000000000" ? "Not paid yet" : short(inv.payer)} sub={paid ? when(paid.at) : undefined} />
-        </div>
-        <div className={`rounded-xl p-3 text-sm ${allOk ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900"}`}>
-          <p className="font-semibold">{allOk ? "Every check passed" : "Some checks failed: the off-chain record doesn't match the chain"}</p>
-          <ul className="mt-1 space-y-0.5">{checks.map(c => <li key={c.label}>{c.ok ? "✓" : "✗"} {c.label}</li>)}</ul>
-        </div>
-      </div>
+          <div className="relative mt-8 flex flex-wrap items-end justify-between gap-4">
+            <p className="text-5xl font-extrabold tracking-tight">{amountWhole} <span className="text-2xl font-bold text-white/60">{amountUnit}</span></p>
+            <p className="text-sm text-white/60">{unpaid ? "Not paid yet" : <>Paid {paid ? when(paid.at) : ""}</>}</p>
+          </div>
+        </header>
 
-      <div className="card">
-        <h2 className="font-semibold">On-chain history</h2>
-        <ol className="mt-3 space-y-3 border-l-2 border-zinc-200 pl-4">
-          {history.map(h => {
-            const link = explorerTx(h.txHash);
-            return (
-              <li key={h.txHash + h.name} className="relative">
-                <span className={`absolute -left-[23px] top-1 h-3 w-3 rounded-full ${h.name === "DeliveryDisputed" ? "bg-rose-500" : "bg-brand"}`} />
-                <p className="text-sm font-semibold">{STEP_LABEL[h.name] ?? h.name}</p>
-                <p className="text-xs text-zinc-500">{when(h.at)} · block {h.blockNumber.toString()}</p>
-                <p className="mono text-zinc-500">{link ? <a className="underline" href={link} target="_blank" rel="noreferrer">{h.txHash}</a> : h.txHash}</p>
-              </li>
-            );
-          })}
+        <div className="px-7 py-7 sm:px-10">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field k="Order" v={row.description} sub={row.terms || undefined} />
+            <Field k="Merchant wallet" v={short(inv.merchant)} mono copy={inv.merchant} />
+            <Field k="Paid by" v={unpaid ? "–" : short(inv.payer)} mono copy={unpaid ? undefined : inv.payer} />
+            <Field k="Asset" v={inv.token === "0x0000000000000000000000000000000000000000" ? "QIE (native)" : `${amountUnit} · ${short(inv.token)}`} />
+          </div>
+
+          <div className={`mt-6 rounded-3xl p-5 ${allOk ? "bg-proof-soft" : "bg-rose-50"}`}>
+            <p className={`flex items-center gap-2 font-bold ${allOk ? "text-proof-dark" : "text-rose-700"}`}>
+              {allOk ? <ShieldCheck className="h-5 w-5" /> : <ShieldX className="h-5 w-5" />}
+              {allOk ? `All ${checks.length} checks passed` : "Some checks failed: the off-chain record doesn't match the chain"}
+            </p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {checks.map(c => (
+                <li key={c.label} className="flex items-start gap-2 text-[14px]">
+                  {c.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-proof" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />}{c.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="ticket-cut mx-7 sm:mx-10" />
+
+        <section className="px-7 py-7 sm:px-10">
+          <h2 className="eyebrow text-mute">On-chain history</h2>
+          <ol className="mt-5">
+            {history.map((h, i) => {
+              const { label, Icon, bad } = STEP[h.name] ?? { label: h.name, Icon: Clock, bad: false };
+              const link = explorerTx(h.txHash);
+              return (
+                <li key={h.txHash + h.name} className="relative flex gap-4 pb-6 last:pb-0">
+                  {i < history.length - 1 && <span className="absolute left-[17px] top-10 h-[calc(100%-2.5rem)] w-0.5 bg-line" />}
+                  <span className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full ${bad ? "bg-rose-500" : "bg-proof"} text-white`}><Icon className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1 pt-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <p className="font-bold">{label}</p>
+                      <p className="text-[12px] text-mute">{when(h.at)} · block {h.blockNumber.toString()}</p>
+                    </div>
+                    <p className="mono mt-1 text-mute">{link ? <a className="inline-flex items-center gap-1 hover:text-ink hover:underline" href={link} target="_blank" rel="noreferrer">{h.txHash}<ExternalLink className="h-3 w-3" /></a> : h.txHash}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {(fulfillment || dispute) && (
+          <section className="grid gap-4 px-7 pb-7 sm:px-10 md:grid-cols-2">
+            {fulfillment && <Claim title="Merchant's delivery claim" body={fulfillment.body} hash={inv.evidenceHash} by={inv.merchant} />}
+            {dispute && <Claim title="Customer's dispute" body={dispute.body} hash={inv.disputeReasonHash} by={inv.payer} tone="rose" />}
+          </section>
+        )}
+        {inv.status === "Disputed" && (
+          <p className="mx-7 mb-7 flex gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-sm text-rose-900 sm:mx-10">
+            <ShieldAlert className="h-5 w-5 shrink-0" />Both sides' signed records are preserved for manual resolution. ProofPay can't reverse the payment.
+          </p>
+        )}
+      </article>
+
+      <section className="card mt-6 space-y-4">
+        <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-night text-white"><ScanSearch className="h-5 w-5" /></span>
+          <div><h2 className="font-bold">Verify it yourself</h2><p className="text-[13px] text-mute">Don't trust this page. Check the chain directly.</p></div></div>
+        <ol className="space-y-3 text-[14px]">
+          <li className="flex gap-3"><Num n={1} /><div className="min-w-0">Open the ProofPay contract on {chain.name} (chain {chain.id}):
+            <p className="mono mt-1 flex items-center gap-1 rounded-xl bg-paper px-3 py-2">{explorerAddress(proofPayAddress) ? <a className="hover:underline" href={explorerAddress(proofPayAddress)!} target="_blank" rel="noreferrer">{proofPayAddress}</a> : proofPayAddress}</p></div></li>
+          <li className="flex gap-3"><Num n={2} /><div>Call <span className="mono rounded bg-paper px-1.5 py-0.5">getInvoice({row.invoice_id})</span>.</div></li>
+          <li className="flex gap-3"><Num n={3} /><div className="min-w-0">Its <span className="mono">orderCommitment</span> should equal:
+            <p className="mono mt-1 rounded-xl bg-paper px-3 py-2">{inv.orderCommitment}</p></div></li>
         </ol>
-      </div>
-
-      {fulfillment && <Claim title="Merchant's fulfillment claim" body={fulfillment.body} hash={inv.evidenceHash} by={inv.merchant} />}
-      {dispute && <Claim title="Customer's dispute" body={dispute.body} hash={inv.disputeReasonHash} by={inv.payer} tone="rose" />}
-      {inv.status === "Disputed" && <p className="card border-rose-200 text-sm">This order is disputed. Both sides' signed records are preserved above for manual resolution. ProofPay can't reverse the payment.</p>}
-
-      <div className="card space-y-2 text-sm">
-        <h2 className="font-semibold">Verify it yourself</h2>
-        <p className="text-zinc-600">Call <span className="mono">getInvoice({row.invoice_id})</span> on the ProofPay contract on {chain.name} (chain {chain.id}):</p>
-        <p className="mono">{explorerAddress(proofPayAddress) ? <a className="underline" href={explorerAddress(proofPayAddress)!} target="_blank" rel="noreferrer">{proofPayAddress}</a> : proofPayAddress}</p>
-        <p className="text-zinc-600">Its <span className="mono">orderCommitment</span> should equal <span className="mono">{inv.orderCommitment}</span>.</p>
-        <p className="text-xs text-zinc-500">Fulfillment and dispute records are signed claims by each wallet. They show who said what and when, not that an item physically arrived.</p>
-        <div className="flex gap-2 pt-1"><CopyPageLink label="Copy receipt link" /><Link className="btn-ghost !px-3 !py-1.5 text-xs" href="/verify">Verify another</Link></div>
-      </div>
+        <p className="text-[12px] text-mute">Delivery claims and disputes are signed statements by each wallet. They show who said what and when, not that an item physically arrived.</p>
+        <div className="flex flex-wrap gap-2"><CopyPageLink label="Copy receipt link" /><Link className="btn-ghost !rounded-xl !px-3.5 !py-2 text-[13px]" href="/verify">Verify another</Link></div>
+      </section>
     </div>
   );
 }
 
-const Field = ({ k, v, sub }: { k: string; v: string; sub?: string }) => (
-  <div className="rounded-xl bg-zinc-50 p-3">
-    <p className="text-xs text-zinc-500">{k}</p>
-    <p className="font-semibold">{v}</p>
-    {sub && <p className="mono text-zinc-500">{sub}</p>}
+const STEP: Record<string, { label: string; Icon: typeof Clock; bad: boolean }> = {
+  InvoiceCreated: { label: "Invoice registered by the merchant", Icon: FileText, bad: false },
+  InvoicePaid: { label: "Payment made on-chain", Icon: Wallet, bad: false },
+  FulfillmentSubmitted: { label: "Merchant submitted delivery claim", Icon: PackageCheck, bad: false },
+  DeliveryConfirmed: { label: "Customer confirmed delivery", Icon: BadgeCheck, bad: false },
+  DeliveryDisputed: { label: "Customer disputed delivery", Icon: ShieldAlert, bad: true },
+  InvoiceCancelled: { label: "Invoice cancelled by the merchant", Icon: XCircle, bad: true },
+};
+
+const Num = ({ n }: { n: number }) => <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paper text-[12px] font-bold">{n}</span>;
+
+const Field = ({ k, v, sub, mono, copy }: { k: string; v: string; sub?: string; mono?: boolean; copy?: string }) => (
+  <div className="rounded-2xl bg-paper p-4">
+    <p className="text-[12px] font-semibold text-mute">{k}</p>
+    <div className="mt-0.5 flex items-center justify-between gap-2">
+      <p className={`font-bold ${mono ? "font-mono text-[14px] font-medium" : ""}`}>{v}</p>
+      {copy && <CopyButton text={copy} label="" small />}
+    </div>
+    {sub && <p className="mt-0.5 text-[13px] text-mute">{sub}</p>}
   </div>
 );
 
 const Claim = ({ title, body, hash, by, tone }: { title: string; body: string; hash: string; by: string; tone?: "rose" }) => (
-  <div className={`card ${tone === "rose" ? "border-rose-200 bg-rose-50/40" : ""}`}>
-    <h2 className="font-semibold">{title}</h2>
-    <p className="mt-1 text-sm">{body}</p>
-    <p className="mono mt-2 text-zinc-500">Signed by {by} · hash {hash}</p>
+  <div className={`rounded-3xl border p-5 ${tone === "rose" ? "border-rose-200 bg-rose-50/50" : "border-line bg-paper/60"}`}>
+    <p className={`eyebrow ${tone === "rose" ? "text-rose-600" : "text-proof"}`}>{title}</p>
+    <p className="mt-2 text-[15px] font-medium">{body}</p>
+    <p className="mono mt-3 text-mute">signed by {short(by)}</p>
+    <p className="mono text-mute">hash {hash}</p>
   </div>
 );
