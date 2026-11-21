@@ -29,7 +29,7 @@ export default async function Stats() {
   ];
   const rate = paid.length ? Math.round((confirmed.length / paid.length) * 100) : 0;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-8">
         <p className="eyebrow text-proof">Traction</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Live activity</h1>

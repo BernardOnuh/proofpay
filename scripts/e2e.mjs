@@ -6,6 +6,9 @@ import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const [base = "http://127.0.0.1:3000", shots = "./shots"] = process.argv.slice(2);
+// E2E_WIDTH=390 runs the whole flow at phone size.
+const WIDTH = Number(process.env.E2E_WIDTH) || 1280;
+const MOBILE = WIDTH < 600;
 mkdirSync(shots, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -25,7 +28,7 @@ async function browser(name) {
   };
   const send = (method, params = {}) => new Promise(r => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   await send("Page.enable"); await send("Runtime.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: MOBILE ? 844 : 900, deviceScaleFactor: MOBILE ? 2 : 1, mobile: MOBILE });
   const evalJs = async expr => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.value;
   const b = {
     name, errors,
@@ -78,6 +81,7 @@ try {
   await merchant.go("/merchant");
   await connect(merchant, "Dev merchant");
   await merchant.waitFor("New invoice");
+  if (MOBILE) await merchant.click("New invoice"); // the form starts folded on phones
   await merchant.fill("Demo Electronics", "Demo Electronics");
   await merchant.fill("Laptop, 14-inch, 16 GB RAM", "Laptop, 14-inch, 16 GB RAM");
   await merchant.fill("100", "100");
@@ -124,6 +128,7 @@ try {
   // 6. A second order that ends in a dispute.
   await merchant.go("/merchant");
   await merchant.waitFor("New invoice");
+  if (MOBILE) await merchant.click("New invoice");
   await merchant.fill("Laptop, 14-inch, 16 GB RAM", "Phone case, black");
   await merchant.fill("100", "5");
   await merchant.click("Create invoice for");

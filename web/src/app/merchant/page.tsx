@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, useWriteContract } from "wagmi";
 import type { Hex } from "viem";
-import { ArrowUpRight, CheckCircle2, FileText, PackageCheck, Plus, ShieldAlert, Wallet } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, FileText, PackageCheck, Plus, ShieldAlert, Wallet, X } from "lucide-react";
 import { proofPayAbi } from "@/lib/abi";
 import { proofPayAddress, tokens } from "@/lib/chain";
 import { money } from "@/lib/format";
@@ -15,7 +15,7 @@ type Row = { ref: string; description: string; amount: string; token: string; st
 
 export default function MerchantPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHead eyebrow="Merchant" title="Your invoices" sub="Create an invoice, share its payment link, then record fulfillment." />
       <RequireWallet prompt="Connect the wallet you want to be paid in. That wallet signs your invoices and fulfillment claims."><Dashboard /></RequireWallet>
     </div>
@@ -39,9 +39,9 @@ function Dashboard() {
   ];
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
         {tiles.map(({ label, n, icon: Icon, tone }) => (
-          <div key={label} className="card !p-4">
+          <div key={label} className="card w-36 shrink-0 snap-start !p-4 sm:w-auto">
             <span className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}><Icon className="h-4.5 w-4.5" /></span>
             <p className="mt-3 text-2xl font-extrabold">{rows ? n : "–"}</p>
             <p className="text-[13px] text-mute">{label}</p>
@@ -51,7 +51,7 @@ function Dashboard() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <NewInvoice onCreated={load} />
         <section className="card !p-0 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-6">
             <h2 className="font-bold">All invoices</h2>
             <span className="text-[13px] text-mute">{rows?.length ?? 0} total</span>
           </div>
@@ -65,17 +65,19 @@ function Dashboard() {
             <ul className="divide-y divide-line">
               {rows.map(r => (
                 <li key={r.ref}>
-                  <Link href={`/merchant/${r.ref}`} className="group flex items-center gap-4 px-6 py-4 transition hover:bg-paper">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper font-mono text-[11px] font-medium text-mute group-hover:bg-white">{r.ref.slice(3, 6)}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{r.description}</p>
-                      <p className="font-mono text-[12px] text-mute">{r.ref} · {new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+                  <Link href={`/merchant/${r.ref}`} className="group flex items-center gap-4 px-4 py-4 transition hover:bg-paper sm:px-6">
+                    <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper font-mono text-[11px] font-medium text-mute group-hover:bg-white sm:grid">{r.ref.slice(3, 6)}</span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="truncate font-semibold">{r.description}</p>
+                        <span className="shrink-0 font-bold">{money(r.amount, r.token)}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="truncate font-mono text-[12px] text-mute">{r.ref} · {new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+                        <StatusBadge status={r.status} />
+                      </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <span className="font-bold">{money(r.amount, r.token)}</span>
-                      <StatusBadge status={r.status} />
-                    </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-300 transition group-hover:text-ink" />
+                    <ArrowUpRight className="hidden h-4 w-4 shrink-0 text-zinc-300 transition group-hover:text-ink sm:block" />
                   </Link>
                 </li>
               ))}
@@ -97,6 +99,9 @@ function NewInvoice({ onCreated }: { onCreated: () => void }) {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }));
   useEffect(() => { try { const n = localStorage.getItem("pp.merchantName"); if (n) setForm(f => ({ ...f, merchantName: n })); } catch {} }, []);
   const busy = tx.state.status === "signing" || tx.state.status === "confirming";
+  // On phones the form starts folded into a button so the invoice list is visible; on wide screens it's always open.
+  const [open, setOpen] = useState(true);
+  useEffect(() => { if (window.matchMedia("(max-width: 1023px)").matches) setOpen(false); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -122,11 +127,17 @@ function NewInvoice({ onCreated }: { onCreated: () => void }) {
 
   const payLink = created && typeof window !== "undefined" ? `${window.location.origin}/pay/${created}` : "";
   const token = tokens.find(t => t.address === form.token);
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)} className="btn-primary w-full !py-4 text-[15px] lg:hidden">
+      <Plus className="h-5 w-5" />New invoice
+    </button>
+  );
   return (
-    <form onSubmit={submit} className="card space-y-5 lg:sticky lg:top-24">
+    <form onSubmit={submit} className="card space-y-5 !p-5 sm:!p-6 lg:sticky lg:top-24">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-night text-white"><Plus className="h-5 w-5" /></span>
-        <div><h2 className="font-bold">New invoice</h2><p className="text-[13px] text-mute">Details stay private. Only a fingerprint goes on-chain.</p></div>
+        <div className="flex-1"><h2 className="font-bold">New invoice</h2><p className="text-[13px] text-mute">Details stay private. Only a fingerprint goes on-chain.</p></div>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-mute hover:bg-paper lg:hidden" aria-label="Close"><X className="h-5 w-5" /></button>
       </div>
       <div><label className="label">Business name</label><input className="input" value={form.merchantName} onChange={set("merchantName")} placeholder="Demo Electronics" required /></div>
       <div><label className="label">What's being sold</label><textarea className="input resize-none" rows={2} value={form.description} onChange={set("description")} placeholder="Laptop, 14-inch, 16 GB RAM" required /></div>

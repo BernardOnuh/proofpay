@@ -58,9 +58,9 @@ export default async function Receipt({ params }: { params: Promise<{ ref: strin
     : { text: inv.status === "Cancelled" ? "Cancelled" : "In progress", tone: "from-sky-500 to-indigo-400", Icon: Clock };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <article className="overflow-hidden rounded-[32px] border border-line bg-white shadow-card">
-        <header className="relative overflow-hidden bg-night px-7 pb-8 pt-7 text-white sm:px-10">
+        <header className="relative overflow-hidden bg-night px-5 sm:px-7 pb-8 pt-7 text-white sm:px-10">
           <div className="grid-bg absolute inset-0 opacity-60" />
           <div className={`absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br ${seal.tone} opacity-30 blur-3xl`} />
           <div className="relative flex items-start justify-between gap-4">
@@ -69,17 +69,17 @@ export default async function Receipt({ params }: { params: Promise<{ ref: strin
               <h1 className="mt-2 font-mono text-2xl font-medium tracking-tight">{ref}</h1>
               <p className="mt-1 text-white/60">{row.merchant_name}</p>
             </div>
-            <div className={`flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r ${seal.tone} px-4 py-2 text-sm font-bold text-white shadow-lg`}>
+            <div className={`flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r ${seal.tone} px-3 py-1.5 text-[12px] font-bold text-white shadow-lg sm:gap-2 sm:px-4 sm:py-2 sm:text-sm`}>
               <seal.Icon className="h-4 w-4" />{seal.text}
             </div>
           </div>
           <div className="relative mt-8 flex flex-wrap items-end justify-between gap-4">
-            <p className="text-5xl font-extrabold tracking-tight">{amountWhole} <span className="text-2xl font-bold text-white/60">{amountUnit}</span></p>
+            <p className="text-4xl font-extrabold tracking-tight sm:text-5xl">{amountWhole} <span className="text-2xl font-bold text-white/60">{amountUnit}</span></p>
             <p className="text-sm text-white/60">{unpaid ? "Not paid yet" : <>Paid {paid ? when(paid.at) : ""}</>}</p>
           </div>
         </header>
 
-        <div className="px-7 py-7 sm:px-10">
+        <div className="px-5 sm:px-7 py-7 sm:px-10">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field k="Order" v={row.description} sub={row.terms || undefined} />
             <Field k="Merchant wallet" v={short(inv.merchant)} mono copy={inv.merchant} />
@@ -102,9 +102,9 @@ export default async function Receipt({ params }: { params: Promise<{ ref: strin
           </div>
         </div>
 
-        <div className="ticket-cut mx-7 sm:mx-10" />
+        <div className="ticket-cut mx-5 sm:mx-7 sm:mx-10" />
 
-        <section className="px-7 py-7 sm:px-10">
+        <section className="px-5 sm:px-7 py-7 sm:px-10">
           <h2 className="eyebrow text-mute">On-chain history</h2>
           <ol className="mt-5">
             {history.map((h, i) => {
@@ -128,13 +128,13 @@ export default async function Receipt({ params }: { params: Promise<{ ref: strin
         </section>
 
         {(fulfillment || dispute) && (
-          <section className="grid gap-4 px-7 pb-7 sm:px-10 md:grid-cols-2">
+          <section className="grid gap-4 px-5 sm:px-7 pb-7 sm:px-10 md:grid-cols-2">
             {fulfillment && <Claim title="Merchant's delivery claim" body={fulfillment.body} hash={inv.evidenceHash} by={inv.merchant} />}
             {dispute && <Claim title="Customer's dispute" body={dispute.body} hash={inv.disputeReasonHash} by={inv.payer} tone="rose" />}
           </section>
         )}
         {inv.status === "Disputed" && (
-          <p className="mx-7 mb-7 flex gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-sm text-rose-900 sm:mx-10">
+          <p className="mx-5 sm:mx-7 mb-7 flex gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-sm text-rose-900 sm:mx-10">
             <ShieldAlert className="h-5 w-5 shrink-0" />Both sides' signed records are preserved for manual resolution. ProofPay can't reverse the payment.
           </p>
         )}

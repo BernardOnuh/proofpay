@@ -17,17 +17,17 @@ export default function Home() {
         <div className="absolute -top-40 right-0 h-[480px] w-[480px] rounded-full bg-proof/25 blur-[120px]" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.15fr_1fr] md:py-24">
           <div>
-            <span className="eyebrow inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-glow">
+            <span className="eyebrow inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 !text-[10px] text-glow sm:!text-[12px]">
               <span className="h-1.5 w-1.5 rounded-full bg-glow" /> Payment-to-delivery verification on QIE
             </span>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+            <h1 className="mt-6 text-[34px] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
               A transaction proves money moved.<br />
               <span className="bg-gradient-to-r from-glow to-proof bg-clip-text text-transparent">ProofPay proves what it was for.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70">
               One receipt that ties a QIE payment to the order, the seller's fulfillment claim and the buyer's confirmation. Portable, tamper-evident, verifiable by anyone.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/merchant" className="btn-primary !px-6 !py-3.5 text-base">Create an invoice <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/verify" className="btn !border !border-white/20 !px-6 !py-3.5 text-base text-white hover:bg-white/10">Verify a receipt</Link>
             </div>

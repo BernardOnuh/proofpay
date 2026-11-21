@@ -21,9 +21,9 @@ export default function Checkout({ params }: { params: Promise<{ ref: string }> 
   const fulfillment = inv.evidence.find(e => e.kind === "fulfillment");
   const dispute = inv.evidence.find(e => e.kind === "dispute");
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="overflow-hidden rounded-[32px] border border-line bg-white shadow-card md:grid md:grid-cols-[1fr_1.05fr]">
-        <aside className="relative overflow-hidden bg-night p-7 text-white sm:p-9">
+        <aside className="relative overflow-hidden bg-night p-6 text-white sm:p-9">
           <div className="grid-bg absolute inset-0 opacity-60" />
           <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-proof/25 blur-3xl" />
           <div className="relative flex h-full flex-col gap-8">
@@ -34,7 +34,7 @@ export default function Checkout({ params }: { params: Promise<{ ref: string }> 
             </div>
           </div>
         </aside>
-        <section className="space-y-6 p-7 sm:p-9">
+        <section className="space-y-6 p-5 sm:p-9">
           <div className="flex items-center justify-between gap-3">
             <p className="eyebrow text-proof">ProofPay checkout</p>
             <StatusBadge status={inv.status} />
