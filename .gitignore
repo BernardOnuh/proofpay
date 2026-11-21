@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+.DS_Store
