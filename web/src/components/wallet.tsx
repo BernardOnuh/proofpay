@@ -14,13 +14,13 @@ export function WalletButton() {
       {({ account, chain: current, openConnectModal, openAccountModal, openChainModal, mounted }) => {
         if (!mounted) return <span className="inline-block h-9 w-24" />;
         if (!account) return (
-          <button className="btn-primary !rounded-xl !px-4 !py-2" onClick={openConnectModal}>
-            <WalletIcon className="h-4 w-4" />Connect<span className="hidden sm:inline">&nbsp;wallet</span>
+          <button className="btn-primary !h-10 !rounded-xl !px-3.5 !py-0 sm:!px-4" onClick={openConnectModal}>
+            <WalletIcon className="h-4 w-4" /><span>Connect<span className="hidden sm:inline"> wallet</span></span>
           </button>
         );
         if (current?.unsupported) return <button className="btn !rounded-xl !bg-amber-400 !px-4 !py-2 text-night" onClick={openChainModal}>Switch to {chain.name}</button>;
         return (
-          <button className="btn !rounded-xl !border !border-white/15 !bg-white/5 !px-3.5 !py-2 font-mono !text-[13px] !font-medium text-white hover:!bg-white/10" onClick={openAccountModal}>
+          <button className="btn !h-10 !rounded-xl !border !border-white/15 !bg-white/5 !px-3 !py-0 font-mono !text-[13px] !font-medium text-white hover:!bg-white/10 sm:!px-3.5" onClick={openAccountModal}>
             <span className="h-2 w-2 rounded-full bg-glow shadow-[0_0_8px] shadow-glow" />{account.displayName}
           </button>
         );
