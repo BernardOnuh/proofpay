@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64">
+  <defs>
+    <linearGradient id="pp-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CF5C1"/>
+      <stop offset="1" stop-color="#12B76A"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0E1530"/>
+  <path d="M21 12h22a4 4 0 0 1 4 4v36l-5-3-5 3-5-3-5 3-5-3-5 3V16a4 4 0 0 1 4-4z" fill="url(#pp-g)"/>
+  <path d="M24.5 31.5l5.5 5.5 10.5-11.5" fill="none" stroke="#0E1530" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="80" y="43" font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif" font-size="34" font-weight="800" letter-spacing="-1" fill="#FFFFFF">Proof<tspan fill="#12B76A">Pay</tspan></text>
+</svg>

@@ -1,3 +1,5 @@
+<img src="web/public/logo.svg" alt="ProofPay" height="48">
+
 # ProofPay
 
 **Payment-to-delivery verification on QIE.** A blockchain transaction proves money moved. ProofPay connects that payment to an order, the merchant's fulfillment claim and the customer's confirmation, creating a portable, independently verifiable proof-of-fulfillment receipt.
@@ -40,7 +42,7 @@ cd ../web && npm install && npm run dev                  # terminal 2: http://lo
 node ../scripts/e2e.mjs                                  # optional: full flow in headless Chrome
 ```
 
-On the local chain the wallet menu offers **Dev merchant** and **Dev customer** test wallets, so the whole flow works without a browser extension. On QIE they're hidden and real wallets (QIE Wallet, MetaMask) connect instead.
+Wallets connect through a RainbowKit modal (on wagmi), themed in ProofPay colours. Browser wallets (QIE Wallet, MetaMask, Rabby) work out of the box; set `NEXT_PUBLIC_WC_PROJECT_ID` (free at https://cloud.reown.com) to add WalletConnect, MetaMask mobile and Trust Wallet. On the local chain the modal also offers **Dev merchant** and **Dev customer** test wallets, so the whole flow works without a browser extension. On QIE they're hidden and real wallets (QIE Wallet, MetaMask) connect instead.
 
 ### Web app
 
