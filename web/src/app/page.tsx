@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, FileText, Lock, PackageCheck, ScanSearch, Wallet, XCircle } from "lucide-react";
+import { ArrowRight, BadgeCheck, ExternalLink, FileText, Lock, PackageCheck, ScanSearch, ShieldCheck, Wallet, XCircle } from "lucide-react";
+import { chain, explorerAddress, isLocal, proofPayAddress } from "@/lib/chain";
+import { EXAMPLES } from "@/lib/examples";
 
 const STEPS = [
   { icon: FileText, t: "Create invoice", d: "Order, amount and terms. Details stay private; only their fingerprint goes on-chain." },
@@ -41,6 +43,8 @@ export default function Home() {
         </div>
       </section>
 
+      {!isLocal && <LiveStrip />}
+
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <p className="eyebrow text-proof">How it works</p>
         <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Five steps, one verifiable record</h2>
@@ -55,6 +59,8 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <UseCases />
 
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="grid gap-4 md:grid-cols-2">
@@ -115,5 +121,56 @@ function TicketMock() {
         </div>
       </div>
     </div>
+  );
+}
+
+function LiveStrip() {
+  const url = explorerAddress(proofPayAddress);
+  return (
+    <div className="border-b border-line bg-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 text-[14px] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p className="flex items-center gap-2 font-semibold">
+          <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-proof opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-proof" /></span>
+          Live on {chain.name}
+          <span className="hidden items-center gap-1 rounded-full bg-proof-soft px-2 py-0.5 text-[12px] font-bold text-proof-dark sm:inline-flex"><ShieldCheck className="h-3.5 w-3.5" />Source verified</span>
+        </p>
+        {url && (
+          <a href={url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] text-mute hover:text-ink">
+            <span className="truncate">Contract {proofPayAddress}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UseCases() {
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <p className="eyebrow text-proof">Who it's for</p>
+      <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Real trades where trust breaks down</h2>
+      <p className="mt-2 max-w-2xl text-mute">Pick a scenario. The form fills in a realistic order so you can see the whole flow in a minute.</p>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        {EXAMPLES.map(x => (
+          <article key={x.id} className="card group flex flex-col !p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
+            <div className="flex items-start gap-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-paper text-2xl">{x.emoji}</span>
+              <div className="min-w-0">
+                <p className="eyebrow !text-[11px] text-mute">{x.who}</p>
+                <h3 className="mt-1 text-lg font-bold leading-snug">{x.title}</h3>
+              </div>
+            </div>
+            <p className="mt-4 text-[15px] leading-relaxed text-ink/80">{x.story}</p>
+            <div className="mt-4 rounded-2xl bg-proof-soft px-4 py-3 text-[14px] leading-relaxed text-ink/80">
+              <span className="font-bold text-proof-dark">The receipt shows: </span>{x.proof}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <span className="font-mono text-[13px] text-mute">{x.invoice.amount} {x.invoice.token} · {x.invoice.merchantName}</span>
+              <Link href={`/merchant?example=${x.id}`} className="btn-dark !rounded-xl !px-4 !py-2 text-[13px]">Try this example <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

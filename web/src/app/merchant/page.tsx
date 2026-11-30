@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, useWriteContract } from "wagmi";
 import type { Hex } from "viem";
-import { ArrowUpRight, CheckCircle2, FileText, PackageCheck, Plus, ShieldAlert, Wallet, X } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, FileText, PackageCheck, Plus, ShieldAlert, Sparkles, Wallet, X } from "lucide-react";
+import { EXAMPLES, exampleById, type Example } from "@/lib/examples";
 import { proofPayAbi } from "@/lib/abi";
 import { proofPayAddress, tokens } from "@/lib/chain";
 import { money } from "@/lib/format";
@@ -102,6 +103,14 @@ function NewInvoice({ onCreated }: { onCreated: () => void }) {
   // On phones the form starts folded into a button so the invoice list is visible; on wide screens it's always open.
   const [open, setOpen] = useState(true);
   useEffect(() => { if (window.matchMedia("(max-width: 1023px)").matches) setOpen(false); }, []);
+  const [picked, setPicked] = useState<string | null>(null);
+  const applyExample = useCallback((x: Example) => {
+    const t = tokens.find(k => k.symbol === x.invoice.token) ?? tokens[0];
+    setForm(f => ({ ...f, merchantName: x.invoice.merchantName, description: x.invoice.description, amount: x.invoice.amount, token: t.address, terms: x.invoice.terms }));
+    setPicked(x.id); setOpen(true);
+  }, []);
+  // Arriving from a "Try this example" link on the home page.
+  useEffect(() => { const x = exampleById(new URLSearchParams(window.location.search).get("example")); if (x) applyExample(x); }, [applyExample]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -138,6 +147,18 @@ function NewInvoice({ onCreated }: { onCreated: () => void }) {
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-night text-white"><Plus className="h-5 w-5" /></span>
         <div className="flex-1"><h2 className="font-bold">New invoice</h2><p className="text-[13px] text-mute">Details stay private. Only a fingerprint goes on-chain.</p></div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-mute hover:bg-paper lg:hidden" aria-label="Close"><X className="h-5 w-5" /></button>
+      </div>
+      <div>
+        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-mute"><Sparkles className="h-3.5 w-3.5 text-proof" />Start from an example</p>
+        <div className="-mx-1 flex flex-wrap gap-1.5">
+          {EXAMPLES.map(x => (
+            <button type="button" key={x.id} onClick={() => applyExample(x)}
+              className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${picked === x.id ? "border-night bg-night text-white" : "border-line bg-white text-ink hover:border-zinc-300 hover:bg-paper"}`}>
+              <span className="mr-1">{x.emoji}</span>{x.title.split(" ").slice(0, 2).join(" ")}
+            </button>
+          ))}
+        </div>
+        {picked && <p className="mt-2 rounded-xl bg-paper px-3 py-2 text-[12px] text-mute">Tip: after payment, record fulfillment with something like “{exampleById(picked)?.evidence}”.</p>}
       </div>
       <div><label className="label">Business name</label><input className="input" value={form.merchantName} onChange={set("merchantName")} placeholder="Demo Electronics" required /></div>
       <div><label className="label">What's being sold</label><textarea className="input resize-none" rows={2} value={form.description} onChange={set("description")} placeholder="Laptop, 14-inch, 16 GB RAM" required /></div>
