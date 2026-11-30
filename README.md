@@ -6,6 +6,18 @@
 
 ProofPay records facts and signed claims. It does **not** guarantee delivery, check physical shipments, or refund disputed orders. Payments go straight to the merchant (no escrow), so ProofPay can never freeze or reverse a payment.
 
+## Live on QIE Mainnet
+
+| | |
+|---|---|
+| Contract | [`0x6b2F6F65af53Ba71229E76FAB8bED80e182d97f4`](https://mainnet.qie.digital/address/0x6b2F6F65af53Ba71229E76FAB8bED80e182d97f4) (source verified) |
+| Network | QIE Mainnet, chain 1990 |
+| Deploy transaction | [`0xb7c3b760…1b60a`](https://mainnet.qie.digital/tx/0xb7c3b760a5dffa84c064c3fa9a4a6b982b4ac1ace0434de7a3735f0113d1b60a), block 12278579 |
+| Owner | `0x62FD79C6f66109ebcA618089Fc52387A91a089CA` |
+| Accepted assets | native QIE, QUSDC `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5` (6 decimals) |
+
+Deployment record: [`contracts/deployments/qie.json`](contracts/deployments/qie.json).
+
 ## Frozen MVP (QIE Hackathon 3.0, due 30 Nov 2026)
 
 1. **Create invoice.** The merchant sets the amount, the asset (native QIE or QUSDC), an optional customer wallet, and the order details. The details stay off-chain; only their hash (the *order commitment*) goes on-chain.
@@ -71,6 +83,7 @@ DEPLOYER_PRIVATE_KEY=0x… ACCEPTED_TOKENS=0x3F43DA82eC9A4f5285F10FaF1F26EcA7319
 
 ProofPay runs on **QIE Mainnet (chain 1990)**; the web app defaults to it. Two ways to deploy, both from a wallet holding a little QIE for gas (about 0.0014 QIE):
 
+- **Script:** `bash deploy-mainnet.sh` asks for the deployer key without echoing it, checks the chain and balance, deploys, writes `contracts/deployments/qie.json` and points `web/.env.local` at the contract.
 - **Hardhat:** the command above. The deployer becomes the contract owner.
 - **Remix, no key export:** upload [`contracts/remix/ProofPay_flat.sol`](contracts/remix/ProofPay_flat.sol), compile with **0.8.24, optimization on (200 runs), EVM `paris`**, connect MetaMask or QIE Wallet on chain 1990 (Injected Provider) and deploy `ProofPay` with `initialOwner` = your address and `tokens` = `["0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5"]` (QUSDC).
 

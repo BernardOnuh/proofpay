@@ -1,0 +1,12 @@
+{
+  "network": "qie",
+  "chainId": 1990,
+  "address": "0x6b2F6F65af53Ba71229E76FAB8bED80e182d97f4",
+  "owner": "0x62fd79c6f66109ebca618089fc52387a91a089ca",
+  "txHash": "0xb7c3b760a5dffa84c064c3fa9a4a6b982b4ac1ace0434de7a3735f0113d1b60a",
+  "blockNumber": 12278579,
+  "acceptedTokens": [
+    "0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5"
+  ],
+  "deployedAt": "2026-11-30T09:28:22.034Z"
+}
