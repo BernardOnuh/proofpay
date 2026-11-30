@@ -42,7 +42,9 @@ async function open(): Promise<Db> {
     return { query: async (sql, params) => (await pool.query(sql, params as unknown[])).rows };
   }
   const { PGlite } = await import("@electric-sql/pglite");
-  const dir = process.env.PGLITE_DIR || "./data/pglite";
+  // Serverless hosts (Vercel) only allow writing to /tmp. Data there is temporary: set DATABASE_URL for real storage.
+  const dir = process.env.PGLITE_DIR || (process.env.VERCEL ? "/tmp/pglite" : "./data/pglite");
+  if (process.env.VERCEL && !process.env.PGLITE_DIR) console.warn("DATABASE_URL is not set: using temporary storage in /tmp. Connect a Postgres database (e.g. Neon) to keep order details.");
   (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir);
   await pg.exec(SCHEMA);
