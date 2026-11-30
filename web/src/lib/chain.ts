@@ -1,5 +1,5 @@
 // Which network ProofPay runs on, and the contract and tokens on it. All set through environment variables,
-// so the same build works on a local chain, QIE Testnet and QIE Mainnet.
+// QIE Mainnet is the default; set NEXT_PUBLIC_NETWORK=local (or testnet) only for development.
 import { defineChain, type Address } from "viem";
 
 export type Token = { address: Address; symbol: string; decimals: number };
@@ -31,7 +31,7 @@ export const localChain = defineChain({
   testnet: true,
 });
 
-const NETWORK = process.env.NEXT_PUBLIC_NETWORK || "local";
+const NETWORK = process.env.NEXT_PUBLIC_NETWORK || "mainnet";
 export const chain = NETWORK === "mainnet" ? qieMainnet : NETWORK === "testnet" ? qieTestnet : localChain;
 export const isLocal = chain.id === localChain.id;
 

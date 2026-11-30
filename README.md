@@ -56,7 +56,7 @@ Wallets connect through a RainbowKit modal (on wagmi), themed in ProofPay colour
 
 API: `POST /api/invoices` (draft → commitment), `POST /api/invoices/:ref/link` (server checks the createInvoice transaction on-chain), `POST /api/invoices/:ref/evidence` (text stored, hash returned, locked once on-chain), `GET /api/invoices/:ref`, `GET /api/invoices?merchant=`. Invoice status always comes from the chain, never from the database.
 
-Settings (`web/.env.local`): `NEXT_PUBLIC_NETWORK` (`local` | `testnet` | `mainnet`), `NEXT_PUBLIC_PROOFPAY_ADDRESS`, `NEXT_PUBLIC_DEPLOY_BLOCK`, `NEXT_PUBLIC_STABLE_TOKEN` (`address:QUSDC:decimals`), optional `NEXT_PUBLIC_RPC_URL`, and `DATABASE_URL` for a Postgres server (without it, an embedded Postgres is stored in `web/data/`).
+Settings (`web/.env.local`): `NEXT_PUBLIC_NETWORK` (`mainnet`, the default, or `local` | `testnet` for development), `NEXT_PUBLIC_PROOFPAY_ADDRESS`, `NEXT_PUBLIC_DEPLOY_BLOCK`, `NEXT_PUBLIC_STABLE_TOKEN` (`address:QUSDC:decimals`), optional `NEXT_PUBLIC_RPC_URL`, and `DATABASE_URL` for a Postgres server (without it, an embedded Postgres is stored in `web/data/`).
 
 ## Contract
 
@@ -64,7 +64,24 @@ Settings (`web/.env.local`): `NEXT_PUBLIC_NETWORK` (`local` | `testnet` | `mainn
 cd contracts && npm install
 npm test               # 22 tests: every state transition, authorization rule and payment check
 npm run build
-DEPLOYER_PRIVATE_KEY=0x… ACCEPTED_TOKENS=0x… npm run deploy:testnet   # QIE Testnet, chain 1983
+DEPLOYER_PRIVATE_KEY=0x… ACCEPTED_TOKENS=0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5 npm run deploy:mainnet   # QIE Mainnet, chain 1990
+```
+
+### Deploying on QIE Mainnet
+
+ProofPay runs on **QIE Mainnet (chain 1990)**; the web app defaults to it. Two ways to deploy, both from a wallet holding a little QIE for gas (about 0.0014 QIE):
+
+- **Hardhat:** the command above. The deployer becomes the contract owner.
+- **Remix, no key export:** upload [`contracts/remix/ProofPay_flat.sol`](contracts/remix/ProofPay_flat.sol), compile with **0.8.24, optimization on (200 runs), EVM `paris`**, connect MetaMask or QIE Wallet on chain 1990 (Injected Provider) and deploy `ProofPay` with `initialOwner` = your address and `tokens` = `["0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5"]` (QUSDC).
+
+Then point the app at it in `web/.env.local` (or the host's environment):
+
+```
+NEXT_PUBLIC_NETWORK=mainnet
+NEXT_PUBLIC_PROOFPAY_ADDRESS=0x…          # the deployed contract
+NEXT_PUBLIC_DEPLOY_BLOCK=…                # its deployment block
+NEXT_PUBLIC_STABLE_TOKEN=0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5:QUSDC:6
+DATABASE_URL=postgres://…                 # hosted Postgres for order details
 ```
 
 Interface: `createInvoice(customer, token, amount, orderCommitment)`, `payInvoice(id)`, `submitFulfillment(id, evidenceHash)`, `confirmDelivery(id)`, `disputeDelivery(id, reasonHash)`, `cancelInvoice(id)`, `getInvoice(id)`.
@@ -89,11 +106,11 @@ Evidence and reason hashes are *attestations*: they prove who claimed what and w
 
 ## QIE networks
 
-From https://www.qie.digital/developers:
+ProofPay is deployed on **QIE Mainnet**. Testnet is listed for development only. From https://www.qie.digital/developers:
 
 | | Chain ID | RPC | Explorer |
 |---|---|---|---|
 | Mainnet | 1990 | https://rpc1mainnet.qie.digital | https://mainnet.qie.digital |
 | Testnet | 1983 | https://rpc1testnet.qie.digital | https://testnet.qie.digital (faucet: https://www.qie.digital/faucet) |
 
-QUSDC (Mainnet): `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`. Confirm its decimals and liquidity before pricing invoices in it.
+QUSDC (Mainnet): `0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5`, 6 decimals (read from the contract on chain).
